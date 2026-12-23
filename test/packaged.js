@@ -20,13 +20,19 @@ const [exe, resources] = {
 
 const work = fs.mkdtempSync(path.join(os.tmpdir(), 'puxa-dist-'));
 fs.copyFileSync(path.join(__dirname, '..', 'build', 'icon.png'), path.join(work, 'icon.png'));
-const code = `require(${JSON.stringify(path.join(resources, 'app.asar', 'src', 'main', 'convert.js'))})
-  .convert({ file: ${JSON.stringify(path.join(work, 'icon.png'))}, target: 'jpg', tempDir: ${JSON.stringify(path.join(work, 't'))} })
-  .then((f) => console.log('converted', f), (e) => { console.error(e); process.exit(1); })`;
+fs.copyFileSync(path.join(__dirname, '..', 'src', 'renderer', 'logo.svg'), path.join(work, 'logo.svg'));
+const code = `(async () => {
+  const { convert, describe } = require(${JSON.stringify(path.join(resources, 'app.asar', 'src', 'main', 'convert.js'))});
+  for (const name of ['icon.png', 'logo.svg']) for (const target of describe(name).targets) {
+    const out = await convert({ file: ${JSON.stringify(work)} + '/' + name, target, tempDir: ${JSON.stringify(path.join(work, 't'))} });
+    if (!require('node:fs').statSync(out).size) throw new Error('empty ' + out);
+    console.log('converted', name, 'to', target);
+  }
+})().catch((e) => { console.error(e); process.exit(1); })`;
 try {
   console.log(execFileSync(exe, ['-e', code], { env: { ...process.env, ELECTRON_RUN_AS_NODE: '1' }, encoding: 'utf8', stdio: 'pipe' }).trim());
 } catch (e) {
-  fail('the packaged app could not convert', `${e.message}\n${e.stderr}`);
+  fail('the packaged app could not convert', `status ${e.status} ${e.signal}\n${e.stdout}\n${e.stderr}`);
 }
 
 const env = { ...process.env };

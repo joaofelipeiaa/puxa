@@ -51,6 +51,9 @@
       "electronLanguages": [
         "en-US",
         "pt-BR"
+      ],
+      "files": [
+        "!**/node_modules/@img/sharp-wasm32/**"
       ]
     },
     "nsis": {
@@ -73,7 +76,10 @@
         "en",
         "pt_BR"
       ],
-      "artifactName": "Puxa-Mac-${arch}-${version}.${ext}"
+      "artifactName": "Puxa-Mac-${arch}-${version}.${ext}",
+      "files": [
+        "!**/node_modules/@img/sharp-wasm32/**"
+      ]
     },
     "linux": {
       "target": [
@@ -87,7 +93,11 @@
         "en-US",
         "pt-BR"
       ],
-      "artifactName": "Puxa-Linux-${arch}-${version}.${ext}"
+      "artifactName": "Puxa-Linux-${arch}-${version}.${ext}",
+      "files": [
+        "!**/node_modules/@img/sharp-linux*/**",
+        "!**/node_modules/@img/sharp-libvips-linux*/**"
+      ]
     }
   },
   "dependencies": {
@@ -101,5 +111,8 @@
     "type": "git",
     "url": "git+https://github.com/joaofelipeiaa/puxa.git"
   },
-  "homepage": "https://github.com/joaofelipeiaa/puxa"
+  "homepage": "https://github.com/joaofelipeiaa/puxa",
+  "optionalDependencies": {
+    "@img/sharp-wasm32": "0.35.6"
+  }
 }
