@@ -1,0 +1,71 @@
+# Every push is tested and built on the three systems. A tag such as v0.2.0 also publishes the apps.
+name: Build
+on:
+  push:
+    branches: ['**']
+    tags: ['v*']
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest, macos-15, macos-15-intel]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    env:
+      PUXA_LOCAL: '1'
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: npm ci
+      - run: npm test
+      # GitHub's Linux machines do not allow Electron's sandbox from node_modules.
+      - if: runner.os == 'Linux'
+        run: xvfb-run -a npx electron --no-sandbox test/smoke.js
+      - if: runner.os != 'Linux'
+        run: npm run smoke
+      - run: npm run dist
+      - if: runner.os == 'Linux'
+        run: xvfb-run -a npm run check-dist
+      - if: runner.os != 'Linux'
+        run: npm run check-dist
+      - if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: screens-${{ matrix.os }}
+          path: .smoke/*.png
+          include-hidden-files: true
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@v7
+        with:
+          name: app-${{ matrix.os }}
+          path: |
+            dist/Puxa-*.exe
+            dist/Puxa-*.dmg
+            dist/Puxa-*.AppImage
+            dist/Puxa-*.deb
+  publish:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: app-*
+          path: apps
+          merge-multiple: true
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd apps
+          sha256sum Puxa-* > SHA256SUMS.txt
+          gh release create "$GITHUB_REF_NAME" Puxa-* SHA256SUMS.txt \
+            --title "Puxa $GITHUB_REF_NAME" --notes-file ../.github/release-notes.md --verify-tag

@@ -88,6 +88,15 @@ select { height: 32px; padding: 0 6px; border: 1px solid var(--soft); border-rad
 .x:hover { background: var(--lane); }
 .x svg { width: 16px; stroke: currentColor; stroke-width: 1.6; fill: none; display: block; margin: auto; }
 
+.cut { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; min-height: 28px; font-size: 13px; }
+.snip { background: none; border: 0; padding: 2px 0; text-decoration: underline; text-underline-offset: 3px; }
+.snip:disabled { color: var(--soft); cursor: default; }
+.times { display: flex; gap: 8px; }
+.times label { display: flex; align-items: center; gap: 6px; }
+.cut input { width: 76px; height: 28px; padding: 0 8px; border: 1px solid var(--soft); border-radius: 4px; background: none; font-variant-numeric: tabular-nums; user-select: text; }
+.cut input::placeholder { color: var(--soft); opacity: 1; }
+.cut input[aria-invalid] { border-color: var(--bad); outline-color: var(--bad); }
+
 .lane { --p: 0; position: relative; display: flex; align-items: center; height: 34px; background: var(--lane); border-radius: 3px 17px 17px 3px; }
 .tape { height: 34px; width: calc(var(--tab, 150px) + (100% - var(--tab, 150px)) * var(--p) + var(--tug)); min-width: fit-content; max-width: 100%; background: var(--tape); border-radius: 3px 17px 17px 3px; display: flex; justify-content: flex-end; transition: width .5s var(--spring), background-color .4s; }
 .working .tape { transition: width .35s ease-out; }
@@ -113,7 +122,8 @@ footer button { color: var(--text); overflow: hidden; text-overflow: ellipsis; w
   .pic { display: none; }
 }
 
-.web .bar { padding-right: 24px; }
+.web .bar, .darwin .bar { padding-right: 24px; }
+.darwin .bar { padding-left: 92px; } /* room for the window buttons */
 dialog { margin: auto; width: min(520px, calc(100vw - 32px)); padding: 24px; border: 0; border-radius: 6px 26px 26px 6px; background: var(--slip); color: var(--text); }
 dialog::backdrop { background: rgb(19 32 77 / .6); }
 dialog form { display: grid; gap: 12px; background: none; border-radius: 0; animation: none; }

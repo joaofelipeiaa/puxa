@@ -58,3 +58,11 @@ test('uploads, converts into the chosen folder and cleans up', async () => {
   assert.deepEqual(fs.readdirSync(path.join(dir, 'work', 'in')), []);
   assert.equal(await api('add-text', '--exec calc'), 0);
 });
+
+test('refuses a part that ends before it starts', async () => {
+  await post('/upload?name=a.wav', 'x');
+  const { id } = jobs.list()[0];
+  await api('start', id, 'mp3', { from: 9, to: 5 });
+  assert.equal(jobs.list()[0].error, 'range');
+  await api('remove', id);
+});

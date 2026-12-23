@@ -27,7 +27,8 @@ function createWindow() {
     title: 'Puxa',
     backgroundColor: '#2146d0',
     titleBarStyle: 'hidden',
-    titleBarOverlay: { color: '#2146d0', symbolColor: '#ffffff', height: 40 },
+    trafficLightPosition: { x: 16, y: 13 },
+    titleBarOverlay: process.platform === 'darwin' ? false : { color: '#2146d0', symbolColor: '#ffffff', height: 40 },
     webPreferences: { preload: path.join(__dirname, 'preload.js'), sandbox: true, contextIsolation: true },
   });
   win.once('ready-to-show', () => win.show());
@@ -60,7 +61,8 @@ if (!app.requestSingleInstanceLock()) {
   app.whenReady().then(() => {
     try { settings = JSON.parse(fs.readFileSync(settingsFile(), 'utf8')); } catch { /* defaults */ }
     // Short on purpose: yt-dlp and sharp fail on Windows paths over 260 characters.
-    const tempDir = path.join(app.getPath('temp'), 'puxa-work');
+    // Elsewhere the temporary folder is shared between users, so Puxa keeps to its own.
+    const tempDir = path.join(app.getPath(process.platform === 'win32' ? 'temp' : 'userData'), 'puxa-work');
     fs.rmSync(tempDir, { recursive: true, force: true }); // leftovers from a crash
     const tools = new Tools(path.join(app.getPath('userData'), 'tools'), (s) => emit('tool', s));
     jobs = new Jobs({ tools, tempDir, getOutDir: outDir, emit });
@@ -78,7 +80,7 @@ if (!app.requestSingleInstanceLock()) {
       return outDir();
     });
     handle('set-lang', (l) => saveSettings({ lang: l === 'pt' ? 'pt' : 'en' }));
-    handle('start', (id, choice) => jobs.start(id, choice));
+    handle('start', (id, choice, range) => jobs.start(id, choice, range));
     handle('cancel', (id) => jobs.cancel(id));
     handle('remove', (id) => jobs.remove(id));
     handle('reveal', (id) => { const f = jobs.output(id); if (f) shell.showItemInFolder(f); });

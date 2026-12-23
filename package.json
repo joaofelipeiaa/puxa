@@ -1,8 +1,8 @@
 {
   "name": "puxa",
   "productName": "Puxa",
-  "version": "0.1.0",
-  "description": "Download videos and convert files in one window. No ads, no tracking.",
+  "version": "0.2.0",
+  "description": "Download, cut and prepare videos for editing. No ads, no tracking.",
   "main": "src/main/main.js",
   "bin": {
     "puxa": "src/web/server.js"
@@ -12,7 +12,9 @@
     "THIRD_PARTY.md"
   ],
   "os": [
-    "win32"
+    "win32",
+    "darwin",
+    "linux"
   ],
   "engines": {
     "node": ">=22"
@@ -25,7 +27,8 @@
     "test": "node --test test/unit.test.js test/web.test.js",
     "smoke": "electron test/smoke.js",
     "icon": "node build/make-icon.js",
-    "dist": "npm run icon && electron-builder --win --publish never"
+    "dist": "npm run icon && electron-builder --publish never",
+    "check-dist": "node test/packaged.js"
   },
   "build": {
     "appId": "app.puxa.desktop",
@@ -39,16 +42,16 @@
       "**/node_modules/sharp/**/*",
       "**/node_modules/@img/**/*"
     ],
-    "electronLanguages": [
-      "en-US",
-      "pt-BR"
-    ],
     "win": {
       "target": [
         "nsis",
         "portable"
       ],
-      "icon": "build/icon.png"
+      "icon": "build/icon.png",
+      "electronLanguages": [
+        "en-US",
+        "pt-BR"
+      ]
     },
     "nsis": {
       "oneClick": true,
@@ -57,6 +60,34 @@
     },
     "portable": {
       "artifactName": "Puxa-Portable-${version}.${ext}"
+    },
+    "mac": {
+      "target": [
+        "dmg"
+      ],
+      "icon": "build/icon.png",
+      "category": "public.app-category.video",
+      "identity": "-",
+      "hardenedRuntime": false,
+      "electronLanguages": [
+        "en",
+        "pt_BR"
+      ],
+      "artifactName": "Puxa-Mac-${arch}-${version}.${ext}"
+    },
+    "linux": {
+      "target": [
+        "AppImage",
+        "deb"
+      ],
+      "icon": "build/icon.png",
+      "category": "AudioVideo",
+      "maintainer": "Puxa contributors <231092707+joaofelipeiaa@users.noreply.github.com>",
+      "electronLanguages": [
+        "en-US",
+        "pt-BR"
+      ],
+      "artifactName": "Puxa-Linux-${arch}-${version}.${ext}"
     }
   },
   "dependencies": {
@@ -69,5 +100,6 @@
   "repository": {
     "type": "git",
     "url": "git+https://github.com/joaofelipeiaa/puxa.git"
-  }
+  },
+  "homepage": "https://github.com/joaofelipeiaa/puxa"
 }

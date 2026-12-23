@@ -25,7 +25,16 @@ const bytes = (n) => {
   const unit = n >= 1e9 ? [1e9, 'GB'] : n >= 1e6 ? [1e6, 'MB'] : [1e3, 'KB'];
   return `${(n / unit[0]).toLocaleString(lang, { maximumFractionDigits: 1 })} ${unit[1]}`;
 };
+// Reads 90, 1:30, 1:02:03 or 1:30.5. Empty is null, anything else is NaN.
+const seconds = (text) => {
+  const clean = text.trim().replace(',', '.');
+  if (!clean) return null;
+  if (!/^(\d+:){0,2}\d+(\.\d+)?$/.test(clean)) return NaN;
+  return clean.split(':').reduce((sum, n) => sum * 60 + Number(n), 0);
+};
+const GROUPS = [['video', ['best', '1080', '720', '480', 'mp4', 'mkv', 'webm', 'mov', 'edit']], ['audio', ['mp3', 'm4a', 'wav']], ['extract', ['frame', 'thumb', 'srt']]];
 const choiceName = (job, c) => {
+  if (['edit', 'frame', 'thumb', 'srt'].includes(c)) return t(c);
   if (job.type === 'convert') return c.toUpperCase();
   if (c === 'best') return t('best');
   return /^\d/.test(c) ? `${t('upTo')} ${c}p` : `${t('audio')} ${c.toUpperCase()}`;
@@ -47,6 +56,33 @@ function tabText(job) {
   return t(job.type);
 }
 
+// Which part of the video to use. Pictures, covers and subtitles have no parts.
+const cuttable = (job, choice) => job.title && job.kind !== 'image' && !['thumb', 'srt'].includes(choice);
+
+function begin(id) {
+  const row = $(`li[data-id="${id}"]`);
+  const job = jobs.get(id);
+  const choice = $('select', row).value || job.choice;
+  const range = {};
+  if (cuttable(job, choice) && (choice === 'frame' || row.classList.contains('cutting'))) {
+    const from = $('.from', row);
+    const to = $('.to', row);
+    range.from = seconds(from.value) ?? 0;
+    range.to = choice === 'frame' ? 0 : seconds(to.value) ?? 0;
+    const wrong = Number.isNaN(range.from) || (job.duration && range.from >= job.duration) ? from
+      : Number.isNaN(range.to) || (to.value.trim() && choice !== 'frame' && range.to <= range.from) ? to : null;
+    if (wrong) { note(t('badTime')); wrong.setAttribute('aria-invalid', 'true'); wrong.focus(); return; }
+  }
+  window.puxa.start(id, choice, range);
+}
+
+// Changing the format or the part after finishing offers the action again.
+function again(row, change = {}) {
+  const job = jobs.get(row.dataset.id);
+  Object.assign(job, change, job.title && { state: 'ready', error: '', progress: 0 });
+  render(job);
+}
+
 function makeRow(id) {
   const row = $('#row').content.firstElementChild.cloneNode(true);
   row.dataset.id = id;
@@ -54,10 +90,18 @@ function makeRow(id) {
   $('.stop', row).onclick = () => window.puxa.cancel(id);
   $('.tab', row).onclick = () => {
     if (jobs.get(id).state === 'done') window.puxa.reveal(id);
-    else window.puxa.start(id, $('select', row).value);
+    else begin(id);
   };
-  // Picking another format after finishing offers the action again.
-  $('select', row).onchange = (e) => { Object.assign(jobs.get(id), { choice: e.target.value, state: 'ready', error: '', progress: 0 }); render(jobs.get(id)); };
+  $('select', row).onchange = (e) => again(row, { choice: e.target.value });
+  const { from, to } = jobs.get(id);
+  if (from) $('.from', row).value = clock(from);
+  if (to) $('.to', row).value = clock(to);
+  row.classList.toggle('cutting', !!(from || to));
+  $('.snip', row).onclick = () => { if (row.classList.toggle('cutting')) $('.from', row).focus(); again(row); };
+  for (const input of row.querySelectorAll('.cut input')) {
+    input.oninput = () => { input.removeAttribute('aria-invalid'); if (jobs.get(id).state !== 'ready') again(row); };
+    input.onkeydown = (e) => { if (e.key === 'Enter') begin(id); };
+  }
   $('.pic img', row).onerror = (e) => { e.target.hidden = true; $('.pic span', row).hidden = false; };
   // Items that arrive together, like a playlist, unroll one after another.
   row.style.setProperty('--delay', `${Math.min(arriving, 10) * 60}ms`);
@@ -121,7 +165,8 @@ function render(job) {
   const running = ['queued', 'working'].includes(job.state);
   const before = row.dataset.state;
   row.dataset.state = job.state;
-  row.className = `${job.state}${job.state === 'error' ? ' bad' : ''}${job.state === 'working' && !job.progress ? ' preparing' : ''}`;
+  const cutting = row.classList.contains('cutting');
+  row.className = `${cutting ? 'cutting ' : ''}${job.state}${job.state === 'error' ? ' bad' : ''}${job.state === 'working' && !job.progress ? ' preparing' : ''}`;
   if (job.state === 'done' && before === 'working') whenPulled(row).then(() => celebrate(row));
   $('.title', row).textContent = job.title || job.url;
   $('.title', row).title = job.title || job.url;
@@ -135,13 +180,37 @@ function render(job) {
   const select = $('select', row);
   const key = `${lang}:${job.choices}`;
   if (select.dataset.key !== key) {
-    select.replaceChildren(...job.choices.map((c) => new Option(choiceName(job, c), c)));
+    const option = (c) => new Option(choiceName(job, c), c);
+    const groups = GROUPS.map(([name, all]) => [name, job.choices.filter((c) => all.includes(c))]).filter(([, list]) => list.length);
+    // A single kind of choice, as for images, needs no headings.
+    if (groups.length < 2) select.replaceChildren(...job.choices.map(option));
+    else {
+      select.replaceChildren(...groups.map(([name, list]) => {
+        const group = Object.assign(document.createElement('optgroup'), { label: t(name) });
+        group.append(...list.map(option));
+        return group;
+      }));
+    }
     select.dataset.key = key;
   }
   select.value = job.choice;
   select.hidden = !job.title;
   select.disabled = running;
   select.setAttribute('aria-label', t('format'));
+
+  const single = job.choice === 'frame';
+  $('.cut', row).hidden = !cuttable(job, job.choice);
+  $('.snip', row).hidden = single;
+  $('.snip', row).textContent = t(cutting ? 'whole' : 'part');
+  $('.snip', row).disabled = running;
+  $('.snip', row).setAttribute('aria-expanded', cutting);
+  $('.times', row).hidden = !single && !cutting;
+  $('.end', row).hidden = single;
+  const [fromText, toText] = row.querySelectorAll('.times label > span');
+  fromText.textContent = t(single ? 'moment' : 'from');
+  toText.textContent = t('to');
+  $('.to', row).placeholder = job.duration ? clock(job.duration) : t('end');
+  for (const input of row.querySelectorAll('.cut input')) input.disabled = running;
 
   const tab = $('.tab', row);
   tab.textContent = tabText(job);
@@ -207,7 +276,7 @@ $('#pick').onclick = async () => reportSkipped(await window.puxa.pickFiles());
 $('#folder').onclick = async () => { folder = await window.puxa.pickFolder(); translate(); };
 $('#lang').onclick = () => { lang = lang === 'pt' ? 'en' : 'pt'; window.puxa.setLang(lang); translate(); };
 $('#clear').onclick = () => { for (const j of jobs.values()) if (j.state === 'done') window.puxa.remove(j.id); };
-$('#all').onclick = () => { for (const j of jobs.values()) if (j.state === 'ready') window.puxa.start(j.id, j.choice); };
+$('#all').onclick = () => { for (const j of jobs.values()) if (j.state === 'ready') begin(j.id); };
 
 document.addEventListener('paste', (e) => {
   const files = [...e.clipboardData.files];
@@ -239,4 +308,5 @@ window.puxa.on('removed', (id) => { jobs.delete(id); rollAway($(`li[data-id="${i
 window.puxa.on('offline', (off) => { if (off !== offline) { offline = off; note(off ? t('offline') : '', off); } });
 window.puxa.on('tool', (s) => note(s ? `${t('getting')} ${s.tool}, ${Math.floor(s.progress * 100)}%` : '', true));
 
+document.documentElement.classList.add(window.puxa.platform || 'browser');
 window.puxa.state().then((s) => { ({ lang } = s); folder = s.outDir; translate(); $('#link').focus(); });

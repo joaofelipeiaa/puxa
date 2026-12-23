@@ -7,6 +7,13 @@ const { PuxaError } = require('./tools');
 
 const LIMIT = { download: 2, convert: 1, inspect: 3 };
 
+// Seconds from the window. Anything else means the whole video.
+function cleanRange(range) {
+  const time = (n) => (Number.isFinite(n) && n > 0 ? n : 0);
+  const [from, to] = [time(range?.from), time(range?.to)];
+  return to && to <= from ? null : { from, to };
+}
+
 class Jobs {
   // getConvertDir: where converted files go. Without it they stay next to the original.
   constructor({ tools, tempDir, getOutDir, getConvertDir = () => undefined, onRemove = () => {}, emit }) {
@@ -87,12 +94,14 @@ class Jobs {
     return skipped;
   }
 
-  start(id, choice) {
+  start(id, choice, wanted) {
     const job = this.jobs.get(id);
     if (!job || !['ready', 'error', 'done'].includes(job.state)) return;
     if (!job.title) return this.read(job);
     if (job.choices.includes(choice)) job.choice = choice;
-    this.set(job, { state: 'queued', progress: 0, speed: 0, eta: 0, error: '', detail: '' });
+    const range = cleanRange(wanted);
+    if (!range || (job.duration && range.from >= job.duration)) { this.set(job, { state: 'error', progress: 0, error: 'range', detail: '' }); return; }
+    this.set(job, { ...range, state: 'queued', progress: 0, speed: 0, eta: 0, error: '', detail: '' });
     const tempDir = path.join(this.tempDir, job.id.slice(0, 8));
     const onProgress = (p) => this.set(job, p);
     this.enqueue(job.type, job, async (signal) => {
@@ -100,9 +109,9 @@ class Jobs {
       try {
         const output = job.type === 'download'
           ? await dl.download(await this.tools.ytdlp(), {
-            url: job.url, choice: job.choice, outDir: this.getOutDir(), tempDir, ffmpegDir: await this.tools.ffmpeg(),
+            url: job.url, choice: job.choice, range, outDir: this.getOutDir(), tempDir, ffmpegDir: await this.tools.ffmpeg(),
           }, signal, onProgress)
-          : await cv.convert({ file: job.file, target: job.choice, outDir: this.getConvertDir(), tempDir, getFfmpeg: () => this.tools.ffmpeg() }, signal, onProgress);
+          : await cv.convert({ file: job.file, target: job.choice, range, outDir: this.getConvertDir(), tempDir, getFfmpeg: () => this.tools.ffmpeg() }, signal, onProgress);
         this.set(job, { state: 'done', progress: 1, output });
       } finally {
         await fs.promises.rm(tempDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }).catch(() => {});
@@ -132,4 +141,4 @@ class Jobs {
   output(id) { return this.jobs.get(id)?.output; }
 }
 
-module.exports = { Jobs };
+module.exports = { Jobs, cleanRange };

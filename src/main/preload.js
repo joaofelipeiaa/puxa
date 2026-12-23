@@ -2,6 +2,7 @@ const { contextBridge, ipcRenderer, webUtils } = require('electron');
 
 const call = (channel) => (...args) => ipcRenderer.invoke(channel, ...args);
 contextBridge.exposeInMainWorld('puxa', {
+  platform: process.platform,
   state: call('state'),
   addText: call('add-text'),
   addFiles: (files) => ipcRenderer.invoke('add-files', files.map((f) => webUtils.getPathForFile(f)).filter(Boolean)),

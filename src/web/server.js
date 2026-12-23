@@ -33,6 +33,28 @@ function safeName(name) {
   return `${stem || 'arquivo'}${ext}`;
 }
 
+// Linux names the Downloads folder in the user's language.
+function downloadsDir() {
+  if (process.platform === 'linux') {
+    try {
+      const config = fs.readFileSync(path.join(process.env.XDG_CONFIG_HOME || path.join(os.homedir(), '.config'), 'user-dirs.dirs'), 'utf8');
+      const dir = config.match(/^XDG_DOWNLOAD_DIR="(.+)"/m)?.[1].replace('$HOME', os.homedir());
+      if (isFolder(dir)) return dir;
+    } catch { /* not set */ }
+  }
+  return path.join(os.homedir(), 'Downloads');
+}
+
+function launch(command, args, options) {
+  spawn(command, args, { stdio: 'ignore', detached: process.platform !== 'win32', ...options }).on('error', () => {}).unref();
+}
+
+function reveal(file) {
+  if (process.platform === 'win32') launch('explorer.exe', [`/select,"${file}"`], { windowsVerbatimArguments: true });
+  else if (process.platform === 'darwin') launch('open', ['-R', file]);
+  else launch('xdg-open', [path.dirname(file)]);
+}
+
 function createServer({ dataDir, workDir }) {
   fs.mkdirSync(dataDir, { recursive: true });
   const settingsFile = path.join(dataDir, 'settings.json');
@@ -40,7 +62,7 @@ function createServer({ dataDir, workDir }) {
   let settings = {};
   try { settings = JSON.parse(fs.readFileSync(settingsFile, 'utf8')); } catch { /* defaults */ }
   const save = (change) => { settings = { ...settings, ...change }; fs.writeFileSync(settingsFile, JSON.stringify(settings, null, 2)); };
-  const downloads = path.join(os.homedir(), 'Downloads');
+  const downloads = downloadsDir();
   const outDir = () => [settings.outDir, downloads].find(isFolder) || os.homedir();
 
   const streams = new Set();
@@ -59,13 +81,13 @@ function createServer({ dataDir, workDir }) {
     state: () => ({ lang: settings.lang || (pt ? 'pt' : 'en'), outDir: outDir(), version }),
     'add-text': (text) => jobs.addText(String(text)),
     'set-lang': (l) => save({ lang: l === 'pt' ? 'pt' : 'en' }),
-    'set-folder': (dir) => { if (!isFolder(dir)) return null; save({ outDir: path.normalize(dir) }); return outDir(); },
-    start: (id, choice) => jobs.start(id, choice),
+    'set-folder': (typed) => { const dir = String(typed).replace(/^~(?=$|\/)/, os.homedir()); if (!isFolder(dir)) return null; save({ outDir: path.normalize(dir) }); return outDir(); },
+    start: (id, choice, range) => jobs.start(id, choice, range),
     cancel: (id) => jobs.cancel(id),
     remove: (id) => jobs.remove(id),
     reveal: (id) => {
       const file = jobs.output(id);
-      if (file) spawn('explorer.exe', [`/select,"${file}"`], { windowsVerbatimArguments: true }).on('error', () => {});
+      if (file) reveal(file);
     },
   };
 
@@ -136,16 +158,21 @@ function createServer({ dataDir, workDir }) {
 
 function openBrowser(url) {
   if (process.env.PUXA_NO_OPEN) return;
-  spawn('rundll32.exe', ['url.dll,FileProtocolHandler', url], { stdio: 'ignore' }).on('error', () => {});
+  if (process.platform === 'win32') launch('rundll32.exe', ['url.dll,FileProtocolHandler', url]);
+  else launch(process.platform === 'darwin' ? 'open' : 'xdg-open', [url]);
 }
 
 function main() {
-  if (process.platform !== 'win32') {
-    say('Por enquanto o Puxa funciona só no Windows.', 'Puxa only runs on Windows for now.');
+  if (!['win32', 'darwin', 'linux'].includes(process.platform)) {
+    say('O Puxa funciona no Windows, no macOS e no Linux.', 'Puxa runs on Windows, macOS and Linux.');
     process.exit(1);
   }
-  const dataDir = process.env.PUXA_DATA || path.join(process.env.APPDATA || os.homedir(), 'Puxa');
-  const workDir = path.join(os.tmpdir(), `puxa-web-${PORT}`);
+  const config = {
+    win32: process.env.APPDATA, darwin: path.join(os.homedir(), 'Library', 'Application Support'),
+  }[process.platform] || process.env.XDG_CONFIG_HOME || path.join(os.homedir(), '.config');
+  const dataDir = process.env.PUXA_DATA || path.join(config, 'Puxa');
+  // Short on Windows because of its path limit, private elsewhere.
+  const workDir = path.join(process.platform === 'win32' ? os.tmpdir() : dataDir, `puxa-web-${PORT}`);
   const url = `http://127.0.0.1:${PORT}`;
   const { server, jobs, streams } = createServer({ dataDir, workDir });
   server.on('error', async (e) => {
@@ -154,7 +181,8 @@ function main() {
     const mine = await fetch(`${url}/api/state`, { method: 'POST', headers: { 'x-puxa': '1' }, body: '[]' })
       .then((r) => r.json()).then((s) => !!s.version && !!s.outDir).catch(() => false);
     if (mine) { say(`O Puxa já está aberto em ${url}`, `Puxa is already open at ${url}`); openBrowser(url); return; }
-    say(`A porta ${PORT} está ocupada. Defina outra com: set PUXA_PORT=4848`, `Port ${PORT} is busy. Choose another with: set PUXA_PORT=4848`);
+    const other = `${process.platform === 'win32' ? 'set' : 'export'} PUXA_PORT=4848`;
+    say(`A porta ${PORT} está ocupada. Defina outra com: ${other}`, `Port ${PORT} is busy. Choose another with: ${other}`);
     process.exitCode = 1;
   });
   server.listen(PORT, '127.0.0.1', () => {
