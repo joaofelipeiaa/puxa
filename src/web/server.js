@@ -179,7 +179,13 @@ function main() {
     if (e.code !== 'EADDRINUSE') throw e;
     // A second run just reopens the Puxa that is already there.
     const mine = await fetch(`${url}/api/state`, { method: 'POST', headers: { 'x-puxa': '1' }, body: '[]' })
-      .then((r) => r.json()).then((s) => !!s.version && !!s.outDir).catch(() => false);
+      .then((r) => r.json()).then((s) => !!s.outDir && s.version).catch(() => false);
+    if (mine && mine !== version) {
+      say(`O Puxa ${mine} ainda está aberto em outro terminal. Feche com Ctrl+C e rode o comando de novo para usar o ${version}.`,
+        `Puxa ${mine} is still open in another terminal. Close it with Ctrl+C and run the command again to use ${version}.`);
+      process.exitCode = 1;
+      return;
+    }
     if (mine) { say(`O Puxa já está aberto em ${url}`, `Puxa is already open at ${url}`); openBrowser(url); return; }
     const other = `${process.platform === 'win32' ? 'set' : 'export'} PUXA_PORT=4848`;
     say(`A porta ${PORT} está ocupada. Defina outra com: ${other}`, `Port ${PORT} is busy. Choose another with: ${other}`);
