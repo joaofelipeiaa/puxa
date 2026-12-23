@@ -1,0 +1,188 @@
+/* Puxa: the pull tab on Brazilian packaging. Each item has a yellow tab;
+   pulling it leaves a strip of tape that shows progress. */
+:root {
+  color-scheme: light dark;
+  --blue: #2146d0;
+  --blue-deep: #1834a4;
+  --yellow: #ffc928;
+  --navy: #13204d;
+  --ground: #e8edfa;
+  --slip: #ffffff;
+  --lane: #dbe3f6;
+  --tape: #ffe394;
+  --text: #13204d;
+  --soft: #53608c;
+  --bad: #b3203a;
+  --good: #0f7355;
+  --good-tape: #a9dfc9;
+  --sign: Bahnschrift, "DIN Alternate", "Segoe UI", sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --ground: #111b42;
+    --slip: #1c2959;
+    --lane: #2a3970;
+    --tape: #8a7431;
+    --text: #edf1ff;
+    --soft: #aab6de;
+    --bad: #ff9aa8;
+    --good: #7fdcbb;
+    --good-tape: #2a6b5b;
+  }
+}
+* { box-sizing: border-box; margin: 0; }
+[hidden] { display: none !important; }
+html, body { height: 100%; }
+body {
+  display: flex; flex-direction: column;
+  background: var(--ground); color: var(--text);
+  font: 14px/1.45 "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  user-select: none;
+}
+button, input, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 3px solid var(--navy); outline-offset: 2px; box-shadow: 0 0 0 2px #fff; }
+
+.intake { flex: 0 0 auto; background: var(--blue); color: #fff; display: flex; flex-direction: column; }
+.empty .intake { flex: 1 0 auto; }
+.bar { height: 40px; padding: 0 150px 0 24px; display: flex; align-items: center; gap: 16px; -webkit-app-region: drag; }
+.bar button { -webkit-app-region: no-drag; margin-left: auto; }
+.name { display: flex; align-items: center; gap: 4px; margin-left: -8px; font: 600 17px var(--sign); }
+.name img { width: 32px; height: 32px; }
+.quiet { background: none; border: 0; padding: 2px; color: #fff; text-decoration: underline; text-underline-offset: 3px; }
+.ask { padding: 16px 24px 20px; width: 100%; }
+.empty .ask { margin: auto; max-width: 780px; padding-bottom: 80px; }
+h1 { font: 700 26px/1.05 var(--sign); font-stretch: 85%; margin-bottom: 14px; }
+.empty h1 { font-size: clamp(44px, 9.5vw, 84px); line-height: .98; margin-bottom: 32px; text-wrap: balance; }
+form { display: flex; background: #fff; border-radius: 6px 26px 26px 6px; }
+form:focus-within { outline: 3px solid var(--navy); }
+#link { flex: 1; min-width: 0; height: 52px; padding: 0 18px; border: 0; background: none; color: var(--navy); font-size: 16px; outline: 0; box-shadow: none; user-select: text; }
+#link::placeholder { color: #5b6791; opacity: 1; }
+.add { height: 52px; padding: 0 48px 0 24px; border: 0; background: var(--yellow); color: var(--navy); font: 700 18px var(--sign); }
+
+/* The tab shape: rounded grip with a punched hole. */
+.add, .tab { position: relative; border-radius: 0 26px 26px 0; }
+.add::after, .tab::after { content: ""; position: absolute; right: 18px; top: 50%; width: 14px; height: 14px; margin-top: -7px; border-radius: 50%; background: var(--blue); }
+.add:hover, .tab:hover:not(:disabled) { background: #ffd65c; }
+.or { margin-top: 12px; }
+
+.note { padding: 9px 24px; background: var(--navy); color: #fff; }
+main { flex: 1 1 0; overflow: auto; padding: 0 24px 24px; }
+.empty main { display: none; }
+.tools { display: flex; align-items: center; gap: 8px; padding: 14px 0 10px; position: sticky; top: 0; background: var(--ground); z-index: 1; }
+.tools span { flex: 1; color: var(--soft); }
+.tools button, footer button, .stop { background: none; border: 0; padding: 4px 6px; text-decoration: underline; text-underline-offset: 3px; }
+ul { list-style: none; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+li { display: flex; gap: 16px; background: var(--slip); padding: 14px; border-radius: 6px; }
+.pic { flex: 0 0 132px; height: 82px; border-radius: 3px; overflow: hidden; background: var(--lane); display: grid; place-items: center; font: 700 26px var(--sign); color: var(--soft); }
+.pic img { width: 100%; height: 100%; object-fit: cover; }
+.body { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: space-between; gap: 10px; }
+.top { display: flex; gap: 10px; align-items: flex-start; }
+.words { flex: 1; min-width: 0; }
+.title { font-weight: 600; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; user-select: text; }
+.meta { color: var(--soft); font-size: 13px; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.bad .meta { color: var(--bad); }
+.done .meta { color: var(--good); }
+select { height: 32px; padding: 0 6px; border: 1px solid var(--soft); border-radius: 4px; background: var(--slip); }
+.x { width: 32px; height: 32px; border: 0; background: none; border-radius: 4px; }
+.x:hover { background: var(--lane); }
+.x svg { width: 16px; stroke: currentColor; stroke-width: 1.6; fill: none; display: block; margin: auto; }
+
+.lane { --p: 0; position: relative; display: flex; align-items: center; height: 34px; background: var(--lane); border-radius: 3px 17px 17px 3px; }
+.tape { height: 34px; width: calc(var(--tab, 150px) + (100% - var(--tab, 150px)) * var(--p) + var(--tug)); min-width: fit-content; max-width: 100%; background: var(--tape); border-radius: 3px 17px 17px 3px; display: flex; justify-content: flex-end; transition: width .5s var(--spring), background-color .4s; }
+.working .tape { transition: width .35s ease-out; }
+.tab { flex: none; height: 34px; min-width: 128px; padding: 0 40px 0 16px; border: 0; background: var(--yellow); color: var(--navy); font: 700 15px var(--sign); font-variant-numeric: tabular-nums; text-align: left; white-space: nowrap; }
+.tab::after { right: 13px; width: 10px; height: 10px; margin-top: -5px; background: var(--slip); }
+.tab:disabled { cursor: default; }
+.done .tape { background: var(--good-tape); }
+.stop { position: absolute; left: 8px; font-size: 13px; }
+.reading .tab { opacity: .65; }
+
+footer { padding: 9px 24px; display: flex; gap: 6px; align-items: center; border-top: 1px solid var(--lane); color: var(--soft); min-width: 0; }
+footer span { flex: none; }
+footer button { color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.empty footer { background: var(--blue-deep); color: #fff; border: 0; }
+.empty footer button { color: #fff; }
+
+/* Dragging over the window pulls out one giant tab. */
+.drop { position: fixed; inset: 16px 16px 16px 0; display: grid; place-items: center; border-radius: 0 50vh 50vh 0; translate: -101%; visibility: hidden; transition: translate .25s ease-in, visibility 0s .25s; background: var(--yellow); color: var(--navy); font: 700 clamp(44px, 9vw, 84px)/1 var(--sign); z-index: 9; pointer-events: none; }
+.dragging .drop { translate: 0; visibility: visible; transition: translate .55s var(--pull); }
+.dragging .drop::after { content: ""; position: absolute; right: 12vh; top: 50%; width: 9vh; height: 9vh; margin-top: -4.5vh; border-radius: 50%; background: var(--blue); }
+
+@media (max-width: 640px) {
+  .pic { display: none; }
+}
+
+.web .bar { padding-right: 24px; }
+dialog { margin: auto; width: min(520px, calc(100vw - 32px)); padding: 24px; border: 0; border-radius: 6px 26px 26px 6px; background: var(--slip); color: var(--text); }
+dialog::backdrop { background: rgb(19 32 77 / .6); }
+dialog form { display: grid; gap: 12px; background: none; border-radius: 0; animation: none; }
+dialog form:focus-within { outline: 0; }
+dialog label { font: 700 20px var(--sign); }
+dialog input { height: 42px; padding: 0 12px; border: 1px solid var(--soft); border-radius: 4px; background: none; user-select: text; min-width: 0; }
+dialog p { color: var(--bad); }
+dialog div { display: flex; justify-content: flex-end; gap: 10px; }
+dialog div button { height: 38px; padding: 0 18px; border: 0; background: none; border-radius: 4px; }
+#path-ok { background: var(--yellow); color: var(--navy); font: 700 15px var(--sign); }
+
+/* Motion. Everything moves the way tape does: it is pulled, it stretches, it settles. */
+@property --tug { syntax: "<length>"; inherits: true; initial-value: 0px; }
+:root {
+  --spring: linear(0, .22 8%, .71 20%, 1.02 32%, 1.09 40%, 1.06 50%, .99 64%, .985 74%, 1);
+  --pull: cubic-bezier(.2, .9, .25, 1);
+}
+/* Opening: the link field is pulled out by its tab. */
+#form { animation: pull-out 1s var(--spring) .15s backwards; }
+@keyframes pull-out { from { width: 172px; } to { width: 100%; } }
+
+/* A new item unrolls, a removed one is rolled away (app.js). */
+li { animation: unroll .5s var(--pull) var(--delay, 0s) backwards; }
+@keyframes unroll { from { clip-path: inset(0 100% 0 0 round 0 40px 40px 0); } to { clip-path: inset(0 0 0 0 round 6px); } }
+
+/* The tab gives a little when touched. */
+.lane:has(.tab:hover:enabled) { --tug: 12px; }
+.lane:has(.tab:active:enabled) { --tug: 22px; }
+.done .lane { --tug: 0px !important; }
+.add { transition: padding .4s var(--spring); }
+.add:hover { padding-right: 58px; }
+.add:active { padding-right: 66px; }
+.tab::after, .add::after { transition: scale .3s var(--spring); }
+.tab:active:enabled::after, .add:active::after { scale: .6; }
+
+/* Waiting: small tugs until it comes loose. */
+.reading .lane, .preparing .lane { animation: tugging 1.3s infinite; }
+@keyframes tugging {
+  0%, 100% { --tug: 0px; animation-timing-function: cubic-bezier(.3, 0, .2, 1); }
+  28% { --tug: 34px; animation-timing-function: cubic-bezier(.5, 0, .3, 1); }
+  46% { --tug: 20px; animation-timing-function: cubic-bezier(.3, 0, .2, 1); }
+  64% { --tug: 46px; animation-timing-function: var(--pull); }
+}
+.reading .tape, .preparing .tape { transition: none; }
+
+/* Working: the weave of the tape runs toward the tab. */
+.working .tape {
+  background-image: repeating-linear-gradient(115deg, transparent 0 10px, rgb(255 201 40 / .45) 10px 20px);
+  background-size: 22.07px 100%;
+  animation: weave .7s linear infinite;
+}
+@keyframes weave { to { background-position-x: 22.07px; } }
+
+/* Finished: the hole becomes a check mark. */
+.done .tab::after { width: 18px; height: 18px; margin-top: -9px; right: 10px; animation: pop .55s var(--spring) .15s backwards; }
+.done .tab::before { content: ""; position: absolute; z-index: 1; right: 16px; top: 50%; width: 6px; height: 10px; margin-top: -7px; border: solid var(--good); border-width: 0 2.5px 2.5px 0; rotate: 45deg; animation: pop .45s var(--spring) .32s backwards; }
+@keyframes pop { from { scale: 0; } }
+.error .lane { animation: snap .4s; }
+@keyframes snap { 20% { translate: -7px; } 45% { translate: 5px; } 70% { translate: -3px; } }
+.scrap { position: fixed; z-index: 8; width: 10px; height: 7px; border-radius: 1px 4px 4px 1px; pointer-events: none; }
+
+/* The first item: the big panel shrinks into the top bar. */
+.intake { view-transition-name: intake; }
+h1 { view-transition-name: headline; width: fit-content; }
+#form { view-transition-name: field; }
+::view-transition-group(*) { animation-duration: .5s; animation-timing-function: var(--pull); }
+::view-transition-old(intake), ::view-transition-new(intake) { height: 100%; object-fit: cover; object-position: top left; }
+::view-transition-old(headline), ::view-transition-new(headline) { height: 100%; width: auto; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after, ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { transition: none !important; animation: none !important; }
+}

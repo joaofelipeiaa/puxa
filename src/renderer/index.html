@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' https: data:; connect-src 'self'">
+<meta name="viewport" content="width=device-width">
+<title>Puxa</title>
+<link rel="icon" type="image/svg+xml" href="logo.svg">
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="empty">
+<header class="intake" id="intake">
+  <div class="bar">
+    <span class="name"><img src="logo.svg" alt="">Puxa</span>
+    <button class="quiet" id="lang" type="button"></button>
+  </div>
+  <div class="ask">
+    <h1 data-t="headline"></h1>
+    <form id="form">
+      <input id="link" type="text" autocomplete="off" spellcheck="false" data-ph="placeholder" data-label="placeholder">
+      <button class="add" type="submit" data-t="add"></button>
+    </form>
+    <p class="or"><span data-t="or"></span> <button class="quiet" id="pick" type="button" data-t="pick"></button></p>
+  </div>
+</header>
+<p class="note" id="note" role="status" hidden></p>
+<main>
+  <div class="tools" id="listbar">
+    <span id="count"></span>
+    <button id="clear" type="button" data-t="clear"></button>
+    <button id="all" type="button" data-t="all"></button>
+  </div>
+  <ul id="list"></ul>
+</main>
+<footer>
+  <span data-t="saves"></span>
+  <button id="folder" type="button"></button>
+</footer>
+<template id="row">
+  <li>
+    <div class="pic" aria-hidden="true"><img alt="" hidden><span></span></div>
+    <div class="body">
+      <div class="top">
+        <div class="words"><p class="title"></p><p class="meta"></p></div>
+        <select></select>
+        <button class="x" type="button"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 3.5l9 9m0-9l-9 9"/></svg></button>
+      </div>
+      <div class="lane"><div class="tape"><button class="tab" type="button"></button></div><button class="stop" type="button"></button></div>
+    </div>
+  </li>
+</template>
+<div class="drop" id="drop" aria-hidden="true"><span data-t="drop"></span></div>
+<dialog id="ask-folder">
+  <form method="dialog">
+    <label for="path" data-t="folderAsk"></label>
+    <input id="path" type="text" autocomplete="off" spellcheck="false">
+    <p id="path-bad" role="alert" hidden data-t="folderBad"></p>
+    <div><button value="cancel" formnovalidate type="button" id="path-cancel" data-t="cancel"></button><button id="path-ok" type="submit" data-t="save"></button></div>
+  </form>
+</dialog>
+<script src="web-bridge.js"></script>
+<script src="i18n.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

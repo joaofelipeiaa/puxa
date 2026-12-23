@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <title>Puxa</title>
+  <rect width="512" height="512" rx="112" fill="#2146d0"/>
+  <path d="M130 270h112v162l-28-28-28 28-28-28-28 28z" fill="#ffe394"/>
+  <path d="M130 316h112l-112 44z" fill="#d79a00"/>
+  <path d="M130 80h144a118 118 0 0 1 0 236H130z" fill="#ffc928"/>
+  <circle cx="274" cy="198" r="48" fill="#2146d0"/>
+</svg>

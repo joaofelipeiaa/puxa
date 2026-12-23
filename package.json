@@ -1,0 +1,73 @@
+{
+  "name": "puxa",
+  "productName": "Puxa",
+  "version": "0.1.0",
+  "description": "Download videos and convert files in one window. No ads, no tracking.",
+  "main": "src/main/main.js",
+  "bin": {
+    "puxa": "src/web/server.js"
+  },
+  "files": [
+    "src",
+    "THIRD_PARTY.md"
+  ],
+  "os": [
+    "win32"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "license": "MIT",
+  "author": "Puxa contributors",
+  "scripts": {
+    "start": "electron .",
+    "web": "node src/web/server.js",
+    "test": "node --test test/unit.test.js test/web.test.js",
+    "smoke": "electron test/smoke.js",
+    "icon": "node build/make-icon.js",
+    "dist": "npm run icon && electron-builder --win --publish never"
+  },
+  "build": {
+    "appId": "app.puxa.desktop",
+    "files": [
+      "src/**/*",
+      "!src/web",
+      "LICENSE",
+      "THIRD_PARTY.md"
+    ],
+    "asarUnpack": [
+      "**/node_modules/sharp/**/*",
+      "**/node_modules/@img/**/*"
+    ],
+    "electronLanguages": [
+      "en-US",
+      "pt-BR"
+    ],
+    "win": {
+      "target": [
+        "nsis",
+        "portable"
+      ],
+      "icon": "build/icon.png"
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "artifactName": "Puxa-Setup-${version}.${ext}"
+    },
+    "portable": {
+      "artifactName": "Puxa-Portable-${version}.${ext}"
+    }
+  },
+  "dependencies": {
+    "sharp": "^0.35.6"
+  },
+  "devDependencies": {
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/joaofelipeiaa/puxa.git"
+  }
+}
