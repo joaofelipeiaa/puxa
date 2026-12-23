@@ -12,7 +12,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-latest, ubuntu-latest, macos-latest, macos-15-intel]
+        os: [windows-latest, ubuntu-latest, macos-15-intel]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     env:
@@ -34,6 +34,19 @@ jobs:
         run: xvfb-run -a npm run check-dist
       - if: runner.os != 'Linux'
         run: npm run check-dist
+      # GitHub often has no free Apple chip machine, so the Intel one also builds that app.
+      # apple-chip.yml tests it on the real chip.
+      - name: Build for Apple chips
+        if: runner.os == 'macOS'
+        run: |
+          npm ci --os=darwin --cpu=arm64 --ignore-scripts
+          npx electron-builder --mac --arm64 --publish never
+          app=dist/mac-arm64/Puxa.app
+          test "$(lipo -archs $app/Contents/MacOS/Puxa)" = arm64
+          lib=$(find $app/Contents/Resources/app.asar.unpacked -name 'sharp-darwin-*.node')
+          echo "$lib"
+          test "$(lipo -archs $lib)" = arm64
+          codesign --verify --deep --strict $app
       - if: always()
         uses: actions/upload-artifact@v7
         with:

@@ -1,0 +1,24 @@
+# Tests Puxa on a Mac with an Apple chip. Separate from the build because these machines can take long to be free.
+name: Apple chip
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: macos-latest
+    timeout-minutes: 30
+    env:
+      PUXA_LOCAL: '1'
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: npm ci
+      - run: npm test
+      - run: npm run smoke
+      - run: npm run dist
+      - run: npm run check-dist
